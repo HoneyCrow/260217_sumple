@@ -137,6 +137,10 @@ function searchRecipes() {
     .map((recipe) => scoreRecipe(recipe, state.ingredients))
     .filter((recipe) => recipe.time <= maxTime)
     .sort((a, b) => {
+      const priorityDiff = getPriorityRank(a) - getPriorityRank(b);
+      if (priorityDiff !== 0) {
+        return priorityDiff;
+      }
       if (b.matchRate !== a.matchRate) {
         return b.matchRate - a.matchRate;
       }
@@ -170,6 +174,16 @@ function scoreRecipe(recipe, availableIngredients) {
   };
 }
 
+function getPriorityRank(recipe) {
+  if (recipe.missingCount === 0) {
+    return 0;
+  }
+  if (recipe.missingCount <= 2) {
+    return 1;
+  }
+  return 2;
+}
+
 function renderCards(list) {
   elements.results.innerHTML = list
     .map(
@@ -177,6 +191,7 @@ function renderCards(list) {
       <article class="card" role="listitem">
         <h3>${escapeHtml(recipe.name)}</h3>
         <p class="meta">一致率: ${recipe.matchRate}% / 不足食材: ${recipe.missingCount}品 / 調理時間: ${recipe.time}分</p>
+        ${recipe.missingCount >= 1 && recipe.missingCount <= 2 ? '<p class="priority-badge">不足食材1〜2品で作りやすい候補</p>' : ""}
         <details>
           <summary>材料の詳細を見る</summary>
           <p class="meta">必要食材: ${recipe.ingredients.map(escapeHtml).join("、")}</p>
